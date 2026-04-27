@@ -7,6 +7,8 @@ CREATE TABLE rooms (
   code text UNIQUE NOT NULL,
   status text DEFAULT 'waiting',
   round integer DEFAULT 0,
+  round_duration_seconds integer,
+  round_started_at timestamptz,
   created_at timestamptz DEFAULT now()
 );
 
@@ -24,6 +26,7 @@ CREATE TABLE players (
   color text NOT NULL,
   description text NOT NULL,
   country_code text NOT NULL,
+  gender_preference text[] DEFAULT '{men,women}',
   match_code text,
   is_creator boolean DEFAULT false,
   created_at timestamptz DEFAULT now()
