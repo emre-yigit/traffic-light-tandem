@@ -9,6 +9,7 @@ export async function POST(
   try {
   const body = await request.json()
   const playerId = body.playerId || body.player_id
+  const roundDurationSeconds = body.roundDurationSeconds || body.round_duration_seconds || null
 
   if (!playerId) {
     return NextResponse.json({ error: 'Missing playerId' }, { status: 400 })
@@ -122,10 +123,15 @@ export async function POST(
       })
   }
 
-  // Update room round and status
+  // Update room round, status, and timer
   await supabase
     .from('rooms')
-    .update({ round: newRound, status: 'active' })
+    .update({
+      round: newRound,
+      status: 'active',
+      round_duration_seconds: roundDurationSeconds,
+      round_started_at: new Date().toISOString(),
+    })
     .eq('id', room.id)
 
   return NextResponse.json({

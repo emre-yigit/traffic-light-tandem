@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import ColorPicker from '@/components/ColorPicker'
 import CountrySelect from '@/components/CountrySelect'
-import { Color } from '@/types'
+import GenderPreferencePicker from '@/components/GenderPreferencePicker'
+import { Color, GenderPreference } from '@/types'
 
 export default function JoinPage({ params }: { params: { code: string } }) {
   const router = useRouter()
@@ -15,6 +16,7 @@ export default function JoinPage({ params }: { params: { code: string } }) {
   const [color, setColor] = useState<Color | null>(null)
   const [description, setDescription] = useState('')
   const [countryCode, setCountryCode] = useState<string | null>(null)
+  const [genderPreference, setGenderPreference] = useState<GenderPreference[]>(['men', 'women'])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -22,6 +24,10 @@ export default function JoinPage({ params }: { params: { code: string } }) {
     e.preventDefault()
     if (!name.trim() || !color || !description.trim() || !countryCode) {
       setError('Please fill in all fields')
+      return
+    }
+    if (genderPreference.length === 0) {
+      setError('Please select at least one preference')
       return
     }
 
@@ -41,6 +47,7 @@ export default function JoinPage({ params }: { params: { code: string } }) {
             color,
             description: description.trim(),
             countryCode,
+            genderPreference,
           }),
         })
       } else {
@@ -52,6 +59,7 @@ export default function JoinPage({ params }: { params: { code: string } }) {
             color,
             description: description.trim(),
             countryCode,
+            genderPreference,
           }),
         })
       }
@@ -116,6 +124,13 @@ export default function JoinPage({ params }: { params: { code: string } }) {
               className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/20 outline-none focus:border-white/30 transition-colors"
               maxLength={100}
             />
+          </div>
+
+          {/* Gender Preference */}
+          <div>
+            <label className="block text-sm text-white/40 mb-1">Who do you want to be matched with?</label>
+            <p className="text-xs text-white/25 mb-2">Choose one or both</p>
+            <GenderPreferencePicker selected={genderPreference} onChange={setGenderPreference} />
           </div>
 
           {/* Country */}

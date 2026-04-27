@@ -1,13 +1,33 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabase'
+import CountdownTimer from '@/components/CountdownTimer'
 
 export default function VerifyPage({ params }: { params: { code: string } }) {
   const router = useRouter()
   const [theirCode, setTheirCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [roundStartedAt, setRoundStartedAt] = useState<string | null>(null)
+  const [roundDurationSeconds, setRoundDurationSeconds] = useState<number | null>(null)
+
+  // Fetch room timer info
+  useEffect(() => {
+    async function fetchRoom() {
+      const { data: room } = await supabase
+        .from('rooms')
+        .select('round_started_at, round_duration_seconds')
+        .eq('code', params.code)
+        .single()
+      if (room) {
+        setRoundStartedAt(room.round_started_at)
+        setRoundDurationSeconds(room.round_duration_seconds)
+      }
+    }
+    fetchRoom()
+  }, [params.code])
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -52,6 +72,14 @@ export default function VerifyPage({ params }: { params: { code: string } }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
+        {/* Countdown timer */}
+        {roundStartedAt && roundDurationSeconds && (
+          <CountdownTimer
+            roundStartedAt={roundStartedAt}
+            roundDurationSeconds={roundDurationSeconds}
+            onExpired={() => router.push(`/room/${params.code}/lobby`)}
+          />
+        )}
         <div className="text-center">
           <div className="text-5xl mb-4">🔍</div>
           <h1 className="text-2xl font-bold mb-2">Verify Your Match</h1>

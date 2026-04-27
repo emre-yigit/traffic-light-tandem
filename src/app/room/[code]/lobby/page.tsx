@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { Player, Room, Color } from '@/types'
 import LobbyList from '@/components/LobbyList'
+import QRCodeModal from '@/components/QRCodeModal'
+import CountdownTimer from '@/components/CountdownTimer'
+import DurationSelector from '@/components/DurationSelector'
 
 const colorBg: Record<Color, string> = {
   green: 'bg-green-500',
@@ -39,6 +42,8 @@ export default function LobbyPage({ params }: { params: { code: string } }) {
   // Active incomplete match for "View Your Match" button
   const [hasActiveMatch, setHasActiveMatch] = useState(false)
   const [myColor, setMyColor] = useState<Color>('green')
+  const [showQR, setShowQR] = useState(false)
+  const [roundDuration, setRoundDuration] = useState<number | null>(null)
 
   // Read playerId from localStorage after mount
   useEffect(() => {
@@ -181,7 +186,7 @@ export default function LobbyPage({ params }: { params: { code: string } }) {
       const res = await fetch(`/api/rooms/${params.code}/start-round`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerId }),
+        body: JSON.stringify({ playerId, roundDurationSeconds: roundDuration }),
       })
 
       if (res.ok) {
@@ -232,6 +237,30 @@ export default function LobbyPage({ params }: { params: { code: string } }) {
             <p className="text-white/30 text-xs mt-1">Round {room.round}</p>
           )}
         </div>
+
+        {/* Countdown timer */}
+        {room && room.round_started_at && room.round_duration_seconds && (
+          <CountdownTimer
+            roundStartedAt={room.round_started_at}
+            roundDurationSeconds={room.round_duration_seconds}
+            onExpired={() => {
+              // Timer expired — just stay on lobby, timer shows "Time's up!"
+            }}
+          />
+        )}
+
+        {/* QR Code button */}
+        <button
+          onClick={() => setShowQR(true)}
+          className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white/60 hover:bg-white/10 transition-colors text-sm flex items-center justify-center gap-2"
+        >
+          <span className="text-lg">📱</span> Show QR Code to Invite
+        </button>
+
+        {/* QR Code Modal */}
+        {showQR && (
+          <QRCodeModal roomCode={params.code} onClose={() => setShowQR(false)} />
+        )}
 
         {/* Completed rounds badges */}
         {completedRounds.length > 0 && (
@@ -287,6 +316,10 @@ export default function LobbyPage({ params }: { params: { code: string } }) {
         {isCreator && (
           <div className="space-y-3 pt-4 border-t border-white/10">
             <p className="text-xs text-white/30 text-center uppercase tracking-widest">Admin Controls</p>
+            <div>
+              <label className="block text-xs text-white/30 mb-2">Round Duration</label>
+              <DurationSelector value={roundDuration} onChange={setRoundDuration} />
+            </div>
             <button
               onClick={handleStartRound}
               disabled={starting || players.length < 2}

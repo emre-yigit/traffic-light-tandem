@@ -9,6 +9,7 @@ export async function POST(request: NextRequest) {
     const name = body.name || body.playerName || body.creatorName
     const { color, description } = body
     const countryCode = body.countryCode || body.country_code
+    const genderPreference = body.genderPreference || body.gender_preference || ['men', 'women']
 
     if (!code || !name || !color || !description || !countryCode) {
       return NextResponse.json(
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
         color,
         description,
         country_code: countryCode,
+        gender_preference: genderPreference,
         is_creator: true,
       })
       .select()

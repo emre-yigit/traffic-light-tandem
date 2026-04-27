@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { Player, Challenge } from '@/types'
 import MatchCard from '@/components/MatchCard'
+import CountdownTimer from '@/components/CountdownTimer'
 
 export default function RoundPage({ params }: { params: { code: string } }) {
   const router = useRouter()
@@ -17,6 +18,8 @@ export default function RoundPage({ params }: { params: { code: string } }) {
   const [unmatched, setUnmatched] = useState(false)
   const [loading, setLoading] = useState(true)
   const [playerColor, setPlayerColor] = useState<string>('green')
+  const [roundStartedAt, setRoundStartedAt] = useState<string | null>(null)
+  const [roundDurationSeconds, setRoundDurationSeconds] = useState<number | null>(null)
 
   // Increment this to force a fresh re-fetch (e.g. when a new round starts)
   const [fetchKey, setFetchKey] = useState(0)
@@ -62,6 +65,18 @@ export default function RoundPage({ params }: { params: { code: string } }) {
 
     setPlayerColor(me.color)
     setRoomId(me.room_id)
+
+    // Fetch room for timer info
+    const { data: roomData } = await supabase
+      .from('rooms')
+      .select('round_started_at, round_duration_seconds')
+      .eq('id', me.room_id)
+      .single()
+
+    if (roomData) {
+      setRoundStartedAt(roomData.round_started_at)
+      setRoundDurationSeconds(roomData.round_duration_seconds)
+    }
 
     if (!me.match_code) {
       setUnmatched(true)
@@ -249,6 +264,14 @@ export default function RoundPage({ params }: { params: { code: string } }) {
   return (
     <div className="min-h-screen p-6 pt-10">
       <div className="max-w-sm mx-auto space-y-6">
+        {/* Countdown timer */}
+        {roundStartedAt && roundDurationSeconds && (
+          <CountdownTimer
+            roundStartedAt={roundStartedAt}
+            roundDurationSeconds={roundDurationSeconds}
+            onExpired={() => router.push(`/room/${params.code}/lobby`)}
+          />
+        )}
         {partner && challenge && matchCode && (
           <>
             <MatchCard partner={partner} challenge={challenge} matchCode={matchCode} />
