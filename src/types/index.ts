@@ -6,8 +6,12 @@ export interface Room {
   code: string
   status: RoomStatus
   round: number
+  round_duration_seconds: number | null
+  round_started_at: string | null
   created_at: string
 }
+
+export type GenderPreference = 'men' | 'women'
 
 export interface Player {
   id: string
@@ -16,6 +20,7 @@ export interface Player {
   color: Color
   description: string
   country_code: string
+  gender_preference: GenderPreference[]
   match_code: string | null
   is_creator: boolean
   created_at: string
